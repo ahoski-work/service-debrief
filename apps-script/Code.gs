@@ -60,7 +60,6 @@ function getConfig_() {
     weekendLabel: Utilities.formatDate(parseDate_(weekend), TZ, 'MMMM d, yyyy'),
     intro: readIntro_(ss),
     questions: activeQuestions_(ss),
-    roster: rosterFor_(ss, weekend).map(r => ({ key: r.key, name: r.name, site: r.site, role: r.role })),
     sites: SITES,
     roles: ROLES
   };
@@ -195,17 +194,25 @@ function submit_(body) {
   const weekend = currentWeekend_();
   const answers = body.answers || {};
 
-  let person;
-  if (body.rosterKey) {
-    person = rosterFor_(ss, weekend).find(r => r.key === body.rosterKey);
-    if (!person) return { ok: false, error: "We couldn't find your name on this weekend's list. Choose \"I'm not on this list\" instead." };
-    person.inRoster = 'Yes';
-  } else {
-    const u = body.unlisted || {};
-    const name = clean_(u.name, 120), email = clean_(u.email, 200).toLowerCase();
-    if (!name || !/^\S+@\S+\.\S+$/.test(email)) return { ok: false, error: 'Please add your name and a valid email.' };
-    person = { name: name, email: email, site: clean_(u.site, 40), role: clean_(u.role, 60), type: '', inRoster: 'No' };
-  }
+  // People type their name, email and site. Behind the scenes we match them to
+  // this weekend's PCO list (by email, then by name) to fill in role and staff/volunteer.
+  const u = body.person || body.unlisted || {};
+  const name = clean_(u.name, 120), email = clean_(u.email, 200).toLowerCase(), site = clean_(u.site, 40);
+  if (!name || !/^\S+@\S+\.\S+$/.test(email)) return { ok: false, error: 'Please add your full name and a valid email.' };
+  if (!site) return { ok: false, error: 'Please choose your site.' };
+
+  const roster = rosterFor_(ss, weekend);
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+  const match = roster.find(r => r.email && r.email.toLowerCase() === email) ||
+                roster.find(r => norm(r.name) === norm(name) && (!site || r.site === site));
+  const person = {
+    name: name,
+    email: email,
+    site: site,
+    role: match ? match.role : '',
+    type: match && match.type ? match.type : (/@sanctuschurch\.com$/.test(email) ? 'Staff' : 'Volunteer'),
+    inRoster: match ? 'Yes' : 'No'
+  };
 
   const sheet = ss.getSheetByName('Submissions');
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
@@ -265,6 +272,6 @@ function json_(obj) {
 
 function testSetup() {
   const cfg = getConfig_();
-  console.log('Weekend:', cfg.weekend, '| questions:', cfg.questions.length, '| roster names:', cfg.roster.length);
+  console.log('Weekend:', cfg.weekend, '| questions:', cfg.questions.length, '| roster names:', rosterFor_(SpreadsheetApp.openById(SHEET_ID), cfg.weekend).length);
   console.log('API key set:', !!PropertiesService.getScriptProperties().getProperty('OPENAI_API_KEY'));
 }
