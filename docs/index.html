@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1c1b19">
+<title>Service Debrief · Sanctus</title>
+<style>
+  :root {
+    --ink: #1c1b19; --muted: #6b675f; --line: #e4e0d8; --paper: #faf8f4; --card: #ffffff;
+    --accent: #b5562b; --accent-ink: #ffffff; --rec: #c62f2f; --ok: #2f7a4f;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px; }
+  header .eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 10px; }
+  .intro { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  label.field { display: block; font-weight: 600; margin: 0 0 6px; }
+  select, input, textarea {
+    width: 100%; font: inherit; color: inherit; background: #fff;
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0 0 12px;
+  }
+  select { appearance: none; -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+  textarea { min-height: 96px; resize: vertical; margin: 12px 0 0; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .value { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+  .q { font-size: 20px; font-weight: 650; line-height: 1.3; margin: 0 0 6px; }
+  .helper { color: var(--muted); font-size: 15px; margin: 0 0 14px; }
+  .private { display: inline-block; font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; margin-left: 6px; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+  .recrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 99px; }
+  .rec {
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; min-height: 48px;
+    background: var(--ink); color: #fff; font-weight: 600;
+  }
+  .rec .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rec); flex: none; }
+  .rec.recording { background: var(--rec); }
+  .rec.recording .dot { background: #fff; border-radius: 2px; animation: pulse 1.2s ease-in-out infinite; }
+  .rec:disabled { opacity: .45; cursor: default; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .status { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .status.err { color: var(--rec); }
+  .linkish { background: none; color: var(--muted); text-decoration: underline; padding: 0; font-size: 15px; }
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; background: rgba(250,248,244,.94);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  }
+  .bar-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .bar .count { flex: 1; font-size: 15px; color: var(--muted); }
+  .primary { background: var(--accent); color: var(--accent-ink); font-weight: 650; padding: 14px 26px; min-height: 50px; }
+  .primary:disabled { opacity: .5; }
+  .hidden { display: none !important; }
+  .center { text-align: center; padding: 48px 8px; }
+  .done h1 { margin-top: 12px; }
+  .notice { background: #fff7e6; border: 1px solid #f0dcaa; border-radius: 10px; padding: 12px 14px; font-size: 15px; margin: 0 0 16px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Sanctus · Service Debrief</p>
+    <h1 id="title">Weekend debrief</h1>
+    <p class="intro" id="intro">Loading…</p>
+  </header>
+
+  <div id="demoNotice" class="notice hidden">Test mode: voice answers work, but nothing is saved until the backend is connected.</div>
+
+  <section id="loading" class="center">Loading this weekend's questions…</section>
+
+  <section id="loadError" class="card hidden">
+    <p class="q">We couldn't load the form.</p>
+    <p class="helper">Check your connection and reload the page. If it keeps happening, let Adam know.</p>
+    <button class="primary" onclick="location.reload()">Reload</button>
+  </section>
+
+  <form id="form" class="hidden" autocomplete="on" novalidate>
+    <div class="card">
+      <label class="field" for="who">Who are you?</label>
+      <select id="who" required></select>
+      <div id="unlisted" class="hidden">
+        <label class="field" for="uName">Your name</label>
+        <input id="uName" autocomplete="name" placeholder="First and last name">
+        <label class="field" for="uEmail">Your email</label>
+        <input id="uEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <label class="field" for="uSite">Site</label>
+        <select id="uSite"></select>
+        <label class="field" for="uRole">Your role this weekend</label>
+        <select id="uRole"></select>
+      </div>
+    </div>
+    <div id="questions"></div>
+  </form>
+
+  <section id="done" class="card center done hidden">
+    <p class="value">Thank you</p>
+    <h1 id="doneTitle">Your debrief is in.</h1>
+    <p class="helper">Grateful to be in this with you. You can close this page.</p>
+  </section>
+</main>
+
+<div class="bar hidden" id="bar">
+  <div class="bar-inner">
+    <span class="count" id="count">0 answered</span>
+    <button class="primary" id="submit" type="button">Submit</button>
+  </div>
+</div>
+
+<script>
+/* Paste the Apps Script web app URL here after deploying. Leave empty for test mode. */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxkdhUO7hDo_Yf8owvpfr5mg0r7YJ1Bpd3mPdhDo-bPlon6sJUy94kWtC3C2VLZ-oyQIg/exec';
+
+const MAX_SECONDS = 180;
+const DEMO = !API_URL;
+const $ = id => document.getElementById(id);
+
+let config = null;
+let draftKey = '';
+let active = null; // the question currently listening
+
+/* ---------- storage (best effort: Safari private mode can throw) ---------- */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+/* ---------- api ---------- */
+async function api(method, payload) {
+  const opts = method === 'GET'
+    ? { method: 'GET' }
+    : { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) };
+  const url = method === 'GET' ? API_URL + '?action=config' : API_URL;
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+
+const DEMO_CONFIG = {
+  ok: true, weekend: 'test', weekendLabel: 'Test weekend',
+  intro: "Answer what stands out; skip what doesn't. 30 to 90 seconds per question is plenty.",
+  sites: ['Ajax', 'Bowmanville', 'Pickering', 'Port Perry'],
+  roles: ['Site Pastor', 'Service Lead', 'Service Host', 'Worship Leader', 'Music Director', 'Guest Services Lead'],
+  roster: [{ key: 'demo|1', name: 'Test Person', site: 'Ajax', role: 'Service Host' }],
+  questions: [
+    { id: 'Q1', value: 'Welcome', question: 'How did we make people feel they belong?', helper: 'Think about a first-time guest from the parking lot through the transition and welcome.', version: 1 },
+    { id: 'Q8', value: 'You', question: 'How are you doing?', helper: 'Serving can take a lot out of you. This goes only to Adam.', version: 1, private: true }
+  ]
+};
+
+/* ---------- build the page ---------- */
+async function init() {
+  if (DEMO) $('demoNotice').classList.remove('hidden');
+  try {
+    config = DEMO ? DEMO_CONFIG : await api('GET');
+  } catch (e) {
+    $('loading').classList.add('hidden');
+    $('loadError').classList.remove('hidden');
+    $('intro').textContent = '';
+    return;
+  }
+  draftKey = 'debrief-draft-' + config.weekend;
+  $('title').textContent = 'Debrief for ' + config.weekendLabel;
+  $('intro').textContent = config.intro;
+
+  buildWho();
+  config.questions.forEach(q => $('questions').appendChild(buildQuestion(q)));
+  restoreDraft();
+
+  $('loading').classList.add('hidden');
+  $('form').classList.remove('hidden');
+  $('bar').classList.remove('hidden');
+  updateCount();
+}
+
+function option(value, text, parent) {
+  const o = document.createElement('option');
+  o.value = value; o.textContent = text;
+  parent.appendChild(o);
+  return o;
+}
+
+function buildWho() {
+  const who = $('who');
+  option('', 'Choose your name', who).disabled = true;
+  who.value = '';
+  const bySite = {};
+  config.roster.forEach(r => (bySite[r.site] = bySite[r.site] || []).push(r));
+  Object.keys(bySite).sort().forEach(site => {
+    const g = document.createElement('optgroup');
+    g.label = site;
+    bySite[site].sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(r => option(r.key, r.name + ' · ' + r.role, g));
+    who.appendChild(g);
+  });
+  option('__unlisted', "I'm not on this list", who);
+  who.addEventListener('change', () => {
+    $('unlisted').classList.toggle('hidden', who.value !== '__unlisted');
+    saveDraft();
+  });
+
+  option('', 'Choose your site', $('uSite')).disabled = true;
+  config.sites.forEach(s => option(s, s, $('uSite')));
+  option('', 'Choose your role', $('uRole')).disabled = true;
+  config.roles.concat(['Other']).forEach(r => option(r, r, $('uRole')));
+  $('uSite').value = ''; $('uRole').value = '';
+  ['uName', 'uEmail', 'uSite', 'uRole'].forEach(id => $(id).addEventListener('change', saveDraft));
+}
+
+function buildQuestion(q) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.qid = q.id;
+
+  const value = document.createElement('p');
+  value.className = 'value';
+  value.textContent = q.value;
+  if (q.private) {
+    const tag = document.createElement('span');
+    tag.className = 'private';
+    tag.textContent = 'Optional · only Adam sees this';
+    value.appendChild(tag);
+  }
+  const title = document.createElement('p');
+  title.className = 'q';
+  title.id = 'q-' + q.id;
+  title.textContent = q.question;
+  const helper = document.createElement('p');
+  helper.className = 'helper';
+  helper.textContent = q.helper;
+
+  const row = document.createElement('div');
+  row.className = 'recrow';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'rec';
+  btn.innerHTML = '<span class="dot"></span><span class="lbl">Record answer</span>';
+  btn.addEventListener('click', () => toggleRecord(q.id));
+  const status = document.createElement('span');
+  status.className = 'status';
+  row.append(btn, status);
+
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Your answer appears here. You can edit it, or type instead.';
+  ta.setAttribute('aria-labelledby', title.id);
+  ta.addEventListener('input', () => { saveDraft(); updateCount(); });
+
+  card.append(value, title, helper, row, ta);
+  return card;
+}
+
+const els = qid => {
+  const card = document.querySelector('[data-qid="' + qid + '"]');
+  return { card, btn: card.querySelector('.rec'), lbl: card.querySelector('.lbl'), status: card.querySelector('.status'),
+           ta: card.querySelector('textarea') };
+};
+
+/* ---------- dictation (the browser turns speech into text; free, nothing is recorded or stored) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function joinText(a, b) {
+  a = (a || '').trim(); b = (b || '').trim();
+  if (!b) return a;
+  b = b.charAt(0).toUpperCase() + b.slice(1);
+  return a ? a + (/[.!?]$/.test(a) ? ' ' : '. ') + b : b;
+}
+
+function toggleRecord(qid) {
+  if (active && active.qid === qid) return stopRecording();
+  if (active) stopRecording();
+
+  const e = els(qid);
+  if (!SR) {
+    setStatus(e, 'Voice answers work in Chrome, Edge or Safari. You can type your answer here instead.', true);
+    return;
+  }
+  const rec = new SR();
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.lang = 'en-CA';
+
+  const started = Date.now();
+  active = { qid, rec, base: e.ta.value, finalText: '', stopping: false, started, timer: setInterval(() => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    setStatus(e, 'Listening ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' · click Stop when you\'re done');
+    if (s >= MAX_SECONDS) stopRecording();
+  }, 250) };
+  const mine = active;
+
+  rec.onresult = ev => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) mine.finalText += r[0].transcript.trim() + ' ';
+      else interim += r[0].transcript;
+    }
+    e.ta.value = joinText(mine.base, mine.finalText + interim);
+  };
+  rec.onerror = ev => {
+    if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+    mine.stopping = true;
+    const msg = ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+      ? 'Microphone access was blocked. Click the mic icon in the address bar to allow it, or type your answer.'
+      : ev.error === 'audio-capture' ? "We couldn't find a microphone. Check it's plugged in, or type your answer."
+      : ev.error === 'network' ? 'Voice needs an internet connection. Check your connection, or type your answer.'
+      : 'Voice stopped working (' + ev.error + '). You can type your answer instead.';
+    mine.error = msg;
+  };
+  // Browsers end dictation after a pause; keep listening until the person clicks Stop.
+  rec.onend = () => {
+    if (!mine.stopping) { try { rec.start(); return; } catch (err) {} }
+    e.ta.value = joinText(mine.base, mine.finalText);
+    finishUi(qid, mine);
+  };
+
+  try { rec.start(); } catch (err) { setStatus(e, "Voice couldn't start. You can type your answer instead.", true); active = null; return; }
+  e.btn.classList.add('recording');
+  e.lbl.textContent = 'Stop';
+  setStatus(e, 'Listening 0:00 · click Stop when you\'re done');
+  document.querySelectorAll('.rec').forEach(b => { if (b !== e.btn) b.disabled = true; });
+}
+
+function stopRecording() {
+  if (!active) return;
+  const mine = active;
+  mine.stopping = true;
+  clearInterval(mine.timer);
+  try { mine.rec.stop(); } catch (err) { finishUi(mine.qid, mine); }
+}
+
+function finishUi(qid, mine) {
+  clearInterval(mine.timer);
+  if (active === mine) active = null;
+  const e = els(qid);
+  e.btn.classList.remove('recording');
+  e.lbl.textContent = e.ta.value.trim() ? 'Add more' : 'Record answer';
+  document.querySelectorAll('.rec').forEach(b => (b.disabled = false));
+  if (mine.error) setStatus(e, mine.error, true);
+  else if (mine.finalText.trim()) setStatus(e, 'Got it. Fix anything that came out wrong.');
+  else setStatus(e, "We didn't catch any words. Try again a little closer to the mic.", true);
+  saveDraft(); updateCount();
+}
+
+function setStatus(e, text, isErr) {
+  e.status.textContent = text;
+  e.status.classList.toggle('err', !!isErr);
+}
+
+/* ---------- drafts, count, submit ---------- */
+function collect() {
+  const answers = {};
+  config.questions.forEach(q => {
+    const text = els(q.id).ta.value.trim();
+    if (text) answers[q.id] = { text, version: q.version };
+  });
+  return answers;
+}
+
+function saveDraft() {
+  if (!config) return;
+  const texts = {};
+  config.questions.forEach(q => (texts[q.id] = els(q.id).ta.value));
+  store.set(draftKey, { who: $('who').value, uName: $('uName').value, uEmail: $('uEmail').value,
+                        uSite: $('uSite').value, uRole: $('uRole').value, texts });
+}
+
+function restoreDraft() {
+  const d = store.get(draftKey);
+  if (!d) return;
+  if (d.who && [...$('who').options].some(o => o.value === d.who)) $('who').value = d.who;
+  $('unlisted').classList.toggle('hidden', $('who').value !== '__unlisted');
+  ['uName', 'uEmail', 'uSite', 'uRole'].forEach(k => { if (d[k]) $(k).value = d[k]; });
+  config.questions.forEach(q => {
+    if (d.texts && d.texts[q.id]) { const e = els(q.id); e.ta.value = d.texts[q.id]; e.lbl.textContent = 'Add more'; }
+  });
+}
+
+function updateCount() {
+  const n = Object.keys(collect()).length;
+  $('count').textContent = n + ' of ' + config.questions.length + ' answered';
+}
+
+$('submit').addEventListener('click', async () => {
+  if (active) stopRecording();
+  const who = $('who').value;
+  if (!who) { $('who').focus(); alertInline('Choose your name first.'); return; }
+  const payload = { action: 'submit', answers: collect() };
+  if (who === '__unlisted') {
+    payload.unlisted = { name: $('uName').value, email: $('uEmail').value, site: $('uSite').value, role: $('uRole').value };
+    if (!payload.unlisted.name.trim() || !/^\S+@\S+\.\S+$/.test(payload.unlisted.email.trim())) {
+      $('uName').focus(); alertInline('Add your name and email.'); return;
+    }
+  } else {
+    payload.rosterKey = who;
+  }
+  if (!Object.keys(payload.answers).length) { alertInline('Answer at least one question before submitting.'); return; }
+
+  const btn = $('submit');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const res = DEMO ? { name: 'friend' } : await api('POST', payload);
+    store.del(draftKey);
+    $('form').classList.add('hidden');
+    $('bar').classList.add('hidden');
+    $('intro').classList.add('hidden');
+    $('doneTitle').textContent = 'Thanks, ' + res.name + '. Your debrief is in.';
+    $('done').classList.remove('hidden');
+    window.scrollTo(0, 0);
+  } catch (err) {
+    alertInline(err.message || "That didn't send. Your answers are saved here; try again in a moment.");
+    btn.disabled = false; btn.textContent = 'Submit';
+  }
+});
+
+function alertInline(msg) {
+  $('count').textContent = msg;
+  $('count').style.color = 'var(--rec)';
+  setTimeout(() => { $('count').style.color = ''; if (config) updateCount(); }, 4000);
+}
+
+window.addEventListener('pagehide', saveDraft);
+init();
+</script>
+</body>
+</html>
